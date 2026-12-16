@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="default">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cinderion</title>
+<style>
+  :root{
+    --bg0:#140507; --bg1:#070203;
+    --text:#f5f1ea; --muted:rgba(245,241,234,.56);
+    --accent:#ff3b5c; --accent2:#e8e2d6;
+    --stroke:rgba(255,255,255,.16);
+    --glass-hi:rgba(255,255,255,.14);
+    --glass-md:rgba(255,255,255,.05);
+    --glass-lo:rgba(255,255,255,.02);
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  :root[data-theme="yotsuba"]{
+    --bg0:#101405; --bg1:#060803;
+    --text:#fffbea; --muted:rgba(255,251,234,.6);
+    --accent:#ff9f1c; --accent2:#ffe066;
+    --stroke:rgba(255,240,190,.2);
+    --glass-hi:rgba(255,245,200,.14);
+    --glass-md:rgba(255,245,200,.05);
+    --glass-lo:rgba(255,245,200,.02);
+  }
+  :root[data-theme="purpur"]{
+    --bg0:#12071a; --bg1:#07030d;
+    --text:#f5eefe; --muted:rgba(245,238,254,.58);
+    --accent:#c084fc; --accent2:#e879f9;
+    --stroke:rgba(220,190,255,.2);
+    --glass-hi:rgba(230,200,255,.14);
+    --glass-md:rgba(230,200,255,.05);
+    --glass-lo:rgba(230,200,255,.02);
+  }
+  :root[data-theme="gloomy"]{
+    --bg0:#141414; --bg1:#080808;
+    --text:#f3f4f6; --muted:rgba(243,244,246,.55);
+    --accent:#e5e5e5; --accent2:#9ca3af;
+    --stroke:rgba(255,255,255,.16);
+    --glass-hi:rgba(255,255,255,.12);
+    --glass-md:rgba(255,255,255,.045);
+    --glass-lo:rgba(255,255,255,.02);
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg1);color:var(--text);
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;touch-action:none}
+  #bg-canvas,#lens-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  #bg-canvas{z-index:0}
+  #lens-canvas{z-index:1}
+
+  .shell{position:relative;z-index:2;display:flex;width:100%;height:100%;padding:12px;gap:12px}
+
+  .glass{
+    background:linear-gradient(135deg,var(--glass-hi),var(--glass-md) 40%,var(--glass-lo));
+    backdrop-filter:blur(11px) saturate(140%);
+    -webkit-backdrop-filter:blur(11px) saturate(140%);
+    border:1px solid var(--stroke);
+    box-shadow:0 8px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22);
+    position:relative;
+  }
+
+  .intro #bg-canvas{animation:fadeIn .7s ease both}
+  .intro .sidebar{animation:slideL .55s var(--ease) both}
+  .intro .topbar{animation:rise .55s var(--ease) .06s both}
+  .intro .panel{animation:rise .55s var(--ease) both;animation-delay:calc(var(--d,0) * 45ms + 70ms)}
+  @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes slideL{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .sidebar{
+    width:76px;flex-shrink:0;border-radius:20px;display:flex;flex-direction:column;
+    padding:10px 8px;transition:width .38s var(--ease);z-index:6;
+  }
+  .sidebar.show-labels{width:214px;padding:10px 12px}
+  .brand{display:flex;align-items:center;gap:8px;padding:2px 2px 10px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px}
+  .brand-logo{width:34px;height:34px;border-radius:11px;flex-shrink:0;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;
+    font-weight:800;color:#08060a;font-size:16px;box-shadow:0 0 16px -4px var(--accent)}
+  .brand-text{flex:1;font-weight:700;font-size:14px;white-space:nowrap;opacity:0;transform:translateX(-6px);width:0;overflow:hidden;transition:.28s var(--ease)}
+  .sidebar.show-labels .brand-text{opacity:1;transform:none;width:auto}
+  .names-toggle{
+    margin-left:auto;width:22px;height:22px;flex-shrink:0;display:grid;place-items:center;
+    border-radius:8px;border:1px solid var(--stroke);background:rgba(255,255,255,.05);
+    color:var(--muted);cursor:pointer;transition:.25s var(--ease);
+  }
+  .names-toggle:hover{color:var(--text);border-color:var(--accent)}
+  .names-toggle svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
+  .sidebar.show-labels .names-toggle svg{transform:rotate(180deg)}
+
+  .nav{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav-item{position:relative;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;
+    color:var(--muted);font:600 12px inherit;cursor:pointer;border:1px solid transparent;background:transparent;
+    text-align:left;white-space:nowrap;transition:.22s var(--ease)}
+  .nav-item svg{width:19px;height:19px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .nav-item:hover{background:rgba(255,255,255,.07);color:var(--text);transform:translateX(2px)}
+  .nav-item.active{background:linear-gradient(135deg,var(--glass-hi),var(--glass-md));
+    color:var(--text);border-color:var(--accent)}
+  .nav-label{opacity:0;transform:translateX(-6px);width:0;overflow:hidden;transition:.24s var(--ease)}
+  .sidebar.show-labels .nav-label{opacity:1;transform:none;width:auto}
+  .nav-tip{position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(-4px);
+    padding:6px 10px;border-radius:9px;background:rgba(6,6,8,.94);border:1px solid var(--accent);
+    color:var(--text);font-size:11px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:.2s var(--ease);z-index:30}
+  .sidebar:not(.show-labels) .nav-item:hover .nav-tip,
+  .sidebar:not(.show-labels) .nav-item.show-tip .nav-tip{opacity:1;transform:translateY(-50%)}
+  .sidebar.show-labels .nav-tip{display:none}
+
+  .main{flex:1;display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
+  .topbar{border-radius:18px;padding:10px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-shrink:0}
+  .topbar h1{font-size:15px;font-weight:700;letter-spacing:.2px}
+  .topbar h1 span{color:var(--accent)}
+  .topbar-meta{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px;white-space:nowrap}
+  .ver-pill{font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid var(--stroke);color:var(--accent)}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+  .content{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:12px;min-height:0;overflow-y:auto;padding-right:2px}
+  .content::-webkit-scrollbar{width:5px}
+  .content::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px}
+  .col{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .panel{border-radius:18px;padding:13px;display:flex;flex-direction:column;min-height:0}
+  .panel-title{font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  .input-wrap{flex:1;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--stroke);overflow:hidden}
+  .input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+  input[type=text],textarea,select{width:100%;padding:9px 10px;background:rgba(0,0,0,.28);border:1px solid var(--stroke);
+    border-radius:11px;outline:none;color:var(--text);font:inherit;font-size:12px}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:58px}
+  select{background:rgba(0,0,0,.35);color:var(--text)}
+  option{background:#0b0b0e;color:#f3f3f3}
+  .input-wrap input{border:none;padding:10px 11px;background:transparent}
+  .btn{padding:9px 15px;border-radius:12px;border:none;cursor:pointer;font:700 12px inherit;color:#08060a;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));transition:.2s var(--ease);white-space:nowrap}
+  .btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+  .btn:active{transform:scale(.98)}
+  .btn.ghost{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--stroke)}
+  .btn.danger{background:linear-gradient(135deg,#ff4d6d,#b91c1c);color:#fff}
+  .btn.small{padding:7px 11px;font-size:11px;border-radius:10px}
+
+  .clip-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;padding-right:3px}
+  .clip-card{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:13px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:.22s var(--ease)}
+  .clip-card:hover{background:rgba(255,255,255,.08);border-color:var(--accent);transform:translateX(2px)}
+  .clip-card.selected{border-color:var(--accent);background:rgba(255,255,255,.07)}
+  .clip-thumb{width:36px;height:64px;border-radius:7px;flex-shrink:0;
+    background:linear-gradient(160deg,var(--glass-hi),var(--glass-md));border:1px solid var(--stroke)}
+  .clip-info{flex:1;min-width:0}
+  .clip-time{font-size:10px;color:var(--accent);font-weight:700;margin-bottom:2px}
+  .clip-text{font-size:11px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .clip-score{font-size:10px;font-weight:800;padding:3px 7px;border-radius:16px;
+    background:rgba(255,255,255,.07);color:var(--accent);border:1px solid var(--stroke)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.2px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:18px}
+  .check{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer}
+  .check input{accent-color:var(--accent);width:13px;height:13px}
+
+  .preview-wrap{flex:1;display:flex;align-items:center;justify-content:center;min-height:250px}
+  .phone-frame{width:190px;height:338px;border-radius:22px;background:rgba(0,0,0,.5);
+    border:1px solid var(--stroke);box-shadow:0 16px 40px rgba(0,0,0,.55);position:relative;overflow:hidden}
+  .phone-bg{position:absolute;inset:0;
+    background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.13),transparent 62%),linear-gradient(180deg,#0b0b0e,#040405);
+    background-size:cover;background-position:center}
+  .phone-header{position:absolute;top:18px;left:0;right:0;text-align:center;font-weight:900;font-size:16px;
+    letter-spacing:.8px;color:#fff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000;z-index:3;padding:0 6px}
+  .phone-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:100%;height:44%;
+    background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.03));
+    border-top:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:9px;color:var(--muted);letter-spacing:1.4px;text-transform:uppercase;z-index:2}
+  .phone-caption{position:absolute;left:8px;right:8px;text-align:center;font-weight:800;z-index:3;
+    font-size:var(--cap-size,13px);line-height:1.25;color:#fff;
+    text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000;
+    bottom:16%}
+  .phone-caption.pos-top{top:13%;bottom:auto}
+  .phone-caption.pos-mid{top:46%;bottom:auto;transform:translateY(-50%)}
+  .phone-caption.pos-bottom{bottom:16%;top:auto}
+  .phone-sticker{position:absolute;inset:0;display:none;place-items:center;font-size:44px;z-index:4;
+    text-shadow:0 4px 16px rgba(0,0,0,.7);pointer-events:none}
+  .phone-sticker.on{display:grid}
+  .safe-zone{position:absolute;left:0;right:0;height:15%;background:rgba(255,80,120,.10);border:1px dashed rgba(255,80,120,.45);z-index:4;display:none}
+  .safe-zone.top{top:0}.safe-zone.bottom{bottom:0}
+  .safe-on .safe-zone{display:block}
+
+  .waveform{height:42px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--stroke);position:relative;overflow:hidden;margin-top:8px}
+  .waveform canvas{width:100%;height:100%;display:block}
+  .frame-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
+  .frame{height:30px;border-radius:6px;background:linear-gradient(135deg,var(--glass-hi),var(--glass-md));border:1px solid var(--stroke)}
+  .timeline{display:flex;gap:6px;align-items:center;margin-top:8px}
+  .timeline input[type=range]{flex:1}
+
+  .stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px}
+  .stat-row:last-child{border:none}
+  .stat-val{color:var(--accent);font-weight:700}
+  .queue-list{display:flex;flex-direction:column;gap:6px;margin-top:8px;max-height:120px;overflow-y:auto}
+  .queue-item{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:6px 8px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .badge{font-size:9px;padding:2px 6px;border-radius:10px;background:rgba(255,255,255,.08);color:var(--accent);font-weight:700}
+  .hidden{display:none!important}
+
+  .theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .theme-btn{display:flex;flex-direction:column;gap:6px;padding:9px;border-radius:12px;border:1px solid var(--stroke);
+    background:rgba(255,255,255,.04);color:var(--text);cursor:pointer;text-align:left;font:600 11px inherit;transition:.2s var(--ease)}
+  .theme-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .theme-btn.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,255,255,.06)}
+  .swatch{height:14px;border-radius:5px;display:block}
+  .sw-default{background:linear-gradient(90deg,#ff3b5c,#e8e2d6,#0a0508)}
+  .sw-yotsuba{background:linear-gradient(90deg,#ff9f1c,#7ae582,#ffe066)}
+  .sw-purpur{background:linear-gradient(90deg,#c084fc,#e879f9,#5b21b6)}
+  .sw-gloomy{background:linear-gradient(90deg,#e5e5e5,#9ca3af,#262626)}
+
+  .chip-row{display:flex;flex-wrap:wrap;gap:6px}
+  .sticker-btn{padding:7px 10px;border-radius:10px;border:1px solid var(--stroke);background:rgba(255,255,255,.04);
+    color:var(--text);cursor:pointer;font-size:14px;line-height:1;transition:.2s var(--ease)}
+  .sticker-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+
+  .quote{margin-top:12px;padding:12px 12px 10px;border-radius:14px;border:1px solid var(--stroke);
+    background:linear-gradient(135deg,var(--glass-hi),var(--glass-lo));position:relative}
+  .quote p{font-size:12px;line-height:1.55;color:var(--text);font-style:italic}
+  .quote span{display:block;margin-top:6px;font-size:10px;color:var(--accent);font-weight:700;letter-spacing:.4px}
+
+  .modal-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;
+    background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fadeIn .3s ease both}
+  .modal{width:100%;max-width:340px;border-radius:20px;padding:18px;animation:rise .45s var(--ease) both}
+  .modal-badge{display:inline-block;font-size:9px;font-weight:800;letter-spacing:.8px;padding:3px 8px;border-radius:10px;
+    border:1px solid var(--accent);color:var(--accent);margin-bottom:10px}
+  .modal h2{font-size:17px;font-weight:800;margin-bottom:10px}
+  .wn-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+  .wn-list li{font-size:12px;line-height:1.4;color:var(--muted);display:flex;gap:8px}
+  .wn-list li::before{content:"▸";color:var(--accent);flex-shrink:0}
+
+  @media (max-width:900px){
+    .shell{padding:8px;gap:8px}
+    .sidebar{width:72px;padding:9px 7px}
+    .sidebar.show-labels{width:200px;padding:9px 11px}
+    .content{grid-template-columns:1fr;overflow-y:auto}
+    .col{min-height:auto}
+    .preview-wrap{min-height:290px}
+    .phone-frame{width:175px;height:312px}
+    .topbar{padding:9px 12px}
+    .topbar h1{font-size:14px}
+    .topbar-meta .status-text{display:none}
+    .panel{padding:11px}
+  }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<canvas id="lens-canvas"></canvas>
+
+<div class="shell" id="shell">
+  <aside class="sidebar glass" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">C</div>
+      <div class="brand-text">Cinderion</div>
+      <button class="names-toggle" id="namesToggle" type="button" aria-label="Toggle menu names">
+        <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-name="Clips" data-panel="clips" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        <span class="nav-label">Clips</span><span class="nav-tip">Clips</span>
+      </button>
+      <button class="nav-item" data-name="Finder" data-panel="finder" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <span class="nav-label">Finder</span><span class="nav-tip">Finder</span>
+      </button>
+      <button class="nav-item" data-name="Editor" data-panel="editor" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M10 9l4 2-4 2z"/></svg>
+        <span class="nav-label">Editor</span><span class="nav-tip">Editor</span>
+      </button>
+      <button class="nav-item" data-name="Captions" data-panel="captions" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h4M7 15h7"/></svg>
+        <span class="nav-label">Captions</span><span class="nav-tip">Captions</span>
+      </button>
+      <button class="nav-item" data-name="Media" data-panel="media" type="button">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4 4-2-2-4 4"/></svg>
+        <span class="nav-label">Media</span><span class="nav-tip">Media</span>
+      </button>
+      <button class="nav-item" data-name="Export" data-panel="export" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+        <span class="nav-label">Export</span><span class="nav-tip">Export</span>
+      </button>
+      <button class="nav-item" data-name="Stats" data-panel="stats" type="button">
+        <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6"/></svg>
+        <span class="nav-label">Stats</span><span class="nav-tip">Stats</span>
+      </button>
+      <button class="nav-item" data-name="Settings" data-panel="settings" type="button">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="nav-label">Settings</span><span class="nav-tip">Settings</span>
+      </button>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar glass">
+      <h1>Cinder<span>ion</span></h1>
+      <div class="topbar-meta">
+        <span class="ver-pill">v4.3</span>
+        <span class="status-dot"></span>
+        <span class="status-text" id="statusText">Finder ready · 0 clips</span>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <div class="col">
+
+        <section class="panel glass" data-panel="clips">
+          <div class="panel-title">Source video</div>
+          <div class="row" style="margin-bottom:10px">
+            <div class="input-wrap"><input id="urlInput" type="text" placeholder="https://youtube.com/watch?v=..."></div>
+            <button class="btn" id="findBtn">Find</button>
+          </div>
+          <div class="clip-list" id="clipList"></div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="finder">
+          <div class="panel-title">Finder controls</div>
+          <div class="grid2">
+            <div class="field">
+              <label>Clip length</label>
+              <select id="clipLen"><option value="15">15s</option><option value="30" selected>30s</option><option value="45">45s</option><option value="60">60s</option></select>
+            </div>
+            <div class="field">
+              <label>Min score · <span id="scoreVal">70</span></label>
+              <input type="range" id="scoreMin" min="0" max="100" value="70">
+            </div>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <div class="field">
+              <label>Keyword search</label>
+              <input type="text" id="keyword" placeholder="e.g. start, turn, secret">
+            </div>
+            <div class="field">
+              <label>Hook words (comma sep)</label>
+              <input type="text" id="hookWords" value="why,how,secret,truth,crazy,trap,watch">
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:12px">
+            <label class="check"><input type="checkbox" id="silenceTrim"> Silence trim</label>
+            <label class="check"><input type="checkbox" id="autoHook" checked> Auto-hook titles</label>
+            <label class="check"><input type="checkbox" id="diarize"> Speaker tags</label>
+            <label class="check"><input type="checkbox" id="memeOverlay"> Meme overlay</label>
+          </div>
+          <div class="row" style="margin-top:10px;flex-wrap:wrap">
+            <button class="btn ghost small" id="rouletteBtn">Random window</button>
+            <button class="btn ghost small" id="autoThumbBtn">Auto thumbnail</button>
+          </div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="editor">
+          <div class="panel-title">Editor · trim & crop</div>
+          <div class="grid2" style="margin-top:2px">
+            <div class="field">
+              <label>Trim in · <span id="inVal">00:00</span></label>
+              <input type="range" id="inPoint" min="0" max="100" value="0">
+            </div>
+            <div class="field">
+              <label>Trim out · <span id="outVal">00:30</span></label>
+              <input type="range" id="outPoint" min="0" max="100" value="100">
+            </div>
+          </div>
+          <div class="grid2" style="margin-top:8px">
+            <div class="field">
+              <label>Speed</label>
+              <select id="clipSpeed"><option>0.5x</option><option selected>1x</option><option>1.5x</option><option>2x</option></select>
+            </div>
+            <div class="field">
+              <label>Crop</label>
+              <select id="cropMode"><option>Center</option><option>Face track</option><option>Smart reframe</option></select>
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:10px">
+            <label class="check"><input type="checkbox" id="safeZones"> Safe zones</label>
+            <button class="btn ghost small" id="resetTrimBtn">Reset trim</button>
+          </div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="captions">
+          <div class="panel-title">Captions & header</div>
+          <div class="field" style="margin-bottom:8px">
+            <label>Header text</label>
+            <input type="text" id="headerInput" value="THE MOMENT">
+          </div>
+          <div class="field" style="margin-bottom:8px">
+            <label>Caption text</label>
+            <input type="text" id="captionInput" value="Nobody talks about this part —">
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label>Caption style</label>
+              <select id="captionStyle">
+                <option value="white">White bold</option>
+                <option value="yellow">Yellow pop</option>
+                <option value="karaoke">Accent</option>
+                <option value="outline">Heavy outline</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Position</label>
+              <select id="capPos">
+                <option value="pos-bottom" selected>Bottom</option>
+                <option value="pos-mid">Middle</option>
+                <option value="pos-top">Top</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <label>Caption size · <span id="capSizeVal">13</span></label>
+            <input type="range" id="capSize" min="10" max="22" value="13">
+          </div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="media">
+          <div class="panel-title">Media · background · markers · sfx</div>
+          <div class="row" style="margin-bottom:8px">
+            <div class="input-wrap"><input id="gifUrl" type="text" placeholder="Direct .gif / .jpg URL"></div>
+            <button class="btn small" id="applyGifBtn">Apply</button>
+            <button class="btn ghost small" id="clearGifBtn">Clear</button>
+          </div>
+          <div class="chip-row" style="margin-bottom:8px">
+            <button class="sticker-btn" data-sticker="🔥">🔥</button>
+            <button class="sticker-btn" data-sticker="⭐">⭐</button>
+            <button class="sticker-btn" data-sticker="🎯">🎯</button>
+            <button class="sticker-btn" data-sticker="▶️">▶️</button>
+            <button class="sticker-btn" data-sticker="✦">✦</button>
+            <button class="sticker-btn" data-sticker="AUTO">AUTO</button>
+            <button class="btn ghost small" id="clearStickerBtn">Clear</button>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <select id="sfxSelect" style="max-width:140px">
+              <option value="whoosh">whoosh</option>
+              <option value="impact">impact</option>
+              <option value="boom">boom</option>
+              <option value="vinyl">vinyl</option>
+            </select>
+            <button class="btn ghost small" id="sfxBtn">Play SFX</button>
+            <button class="btn ghost small" id="ruinBtn">Reset preview</button>
+          </div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="export">
+          <div class="panel-title">Export · batch queue</div>
+          <textarea id="batchInput" placeholder="Paste multiple URLs, one per line"></textarea>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <button class="btn small" id="queueBtn">Queue batch</button>
+            <select id="exportPreset" style="max-width:150px">
+              <option>1080x1920 · 30fps</option>
+              <option>720p mobile</option>
+              <option>TikTok optimized</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:8px;flex-wrap:wrap">
+            <button class="btn ghost small" id="exportJsonBtn">Export JSON</button>
+            <button class="btn ghost small" id="metaBtn">Metadata</button>
+            <button class="btn ghost small" id="srtBtn">Export .srt</button>
+          </div>
+          <div class="queue-list" id="queueList"></div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="stats">
+          <div class="panel-title">Stats & history</div>
+          <div class="stat-row"><span>Total clips</span><span class="stat-val" id="statTotal">0</span></div>
+          <div class="stat-row"><span>Best score</span><span class="stat-val" id="statBest">0</span></div>
+          <div class="stat-row"><span>Streak</span><span class="stat-val" id="statStreak">0d</span></div>
+          <div class="stat-row"><span>Top hook</span><span class="stat-val" id="statTop" style="max-width:60%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</span></div>
+        </section>
+
+        <section class="panel glass hidden" data-panel="settings">
+          <div class="panel-title">Settings · theme</div>
+          <div class="theme-grid">
+            <button class="theme-btn active" data-theme="default" type="button">
+              <span class="swatch sw-default"></span>Default · Crimson
+            </button>
+            <button class="theme-btn" data-theme="yotsuba" type="button">
+              <span class="swatch sw-yotsuba"></span>Yotsuba · Orange
+            </button>
+            <button class="theme-btn" data-theme="purpur" type="button">
+              <span class="swatch sw-purpur"></span>Purpur · Violet
+            </button>
+            <button class="theme-btn" data-theme="gloomy" type="button">
+              <span class="swatch sw-gloomy"></span>Gloomy · Gray
+            </button>
+          </div>
+
+          <div class="panel-title" style="margin-top:14px">Motion</div>
+          <div class="field">
+            <label>Animation speed · <span id="motionVal">100%</span> (0 = off, saves battery)</label>
+            <input type="range" id="motionRange" min="0" max="150" value="100">
+          </div>
+
+          <div class="panel-title" style="margin-top:14px">Profile</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px">
+            <button class="btn ghost small" id="savePresetBtn">Save preset</button>
+            <button class="btn ghost small" id="loadPresetBtn">Load preset</button>
+            <button class="btn ghost small" id="clearHistBtn">Clear history</button>
+            <button class="btn ghost small" id="showNewBtn">What's new?</button>
+          </div>
+
+          <div class="quote">
+            <p id="quoteText">“The hook is the product.”</p>
+            <span>— Cinderion</span>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="col">
+        <section class="panel glass" id="previewPanel">
+          <div class="panel-title">Preview · 9:16 auto-clip</div>
+          <div class="preview-wrap">
+            <div class="phone-frame" id="phoneFrame">
+              <div class="phone-bg" id="phoneBg"></div>
+              <div class="phone-header" id="phoneHeader">THE MOMENT</div>
+              <div class="phone-center">center video</div>
+              <div class="phone-caption pos-bottom" id="phoneCaption">Nobody talks about this part —</div>
+              <div class="phone-sticker" id="phoneSticker"></div>
+              <div class="safe-zone top"></div>
+              <div class="safe-zone bottom"></div>
+            </div>
+          </div>
+          <div class="waveform"><canvas id="waveCanvas"></canvas></div>
+          <div class="frame-strip" id="frameStrip"></div>
+          <div class="timeline">
+            <span style="font-size:10px;color:var(--muted)" id="timeStart">00:00</span>
+            <input type="range" id="scrubber" min="0" max="100" value="0">
+            <span style="font-size:10px;color:var(--muted)" id="timeEnd">00:30</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-backdrop hidden" id="wnBackdrop">
+  <div class="modal glass">
+    <div class="modal-badge">CINDERION v4.3</div>
+    <h2>What's new</h2>
+    <ul class="wn-list">
+      <li>Safe storage wrapper — runs even in sandboxed previews</li>
+      <li>Background grid brightness fixed + double init resize</li>
+      <li>Crimson &amp; platinum default restored</li>
+      <li>Auto-clipper copy — clean hooks and quotes</li>
+      <li>Always-on 9:16 preview, waveform, frame strip, trim &amp; SFX</li>
+    </ul>
+    <button class="btn" id="wnClose">Start clipping</button>
+  </div>
+</div>
+
+<script>
+const store = {
+  get(k, d = null) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+
+const THEMES = {
+  default: { bg0:[20,5,7], bg1:[7,2,3], grid:[235,180,190], glow:[255,59,92], glow2:[232,226,214] },
+  yotsuba:{ bg0:[16,20,5], bg1:[6,8,3],   grid:[255,220,120], glow:[255,159,28],  glow2:[122,229,130] },
+  purpur:  { bg0:[18,7,26], bg1:[7,3,13], grid:[200,150,255], glow:[192,132,252], glow2:[232,121,249] },
+  gloomy:  { bg0:[20,20,20],bg1:[8,8,8],  grid:[210,210,210], glow:[229,229,229], glow2:[156,163,175] }
+};
+let themeName = store.get("cinderion_theme", "default");
+const $ = id => document.getElementById(id);
+
+(() => {
+  const bg = document.getElementById("bg-canvas");
+  const lens = document.getElementById("lens-canvas");
+  const bctx = bg.getContext("2d");
+  const lctx = lens.getContext("2d");
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  let W = 0, H = 0;
+  const CELL = 14;
+  const LENS_RADIUS = 78;
+  const TRAIL_LEN = 7;
+  const TRAIL_BASE_LIFE = 0.26;
+
+  const target = { x: innerWidth / 2, y: innerHeight / 2 };
+  const pointer = { x: target.x, y: target.y };
+  const prev = { x: target.x, y: target.y };
+  let trail = [];
+  let active = false, energy = 0, raf = null, running = false;
+  let lastTime = performance.now();
+  let frameCount = 0;
+  let motion = parseFloat(store.get("cinderion_motion", "1"));
+
+  function tc(){ return THEMES[themeName] || THEMES.default; }
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    for (const c of [bg, lens]) {
+      c.width = Math.floor(W * DPR);
+      c.height = Math.floor(H * DPR);
+      c.style.width = W + "px";
+      c.style.height = H + "px";
+      c.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    drawStaticGrid();
+    if (!running) drawLens();
+  }
+  addEventListener("resize", resize);
+
+  function rr(c, x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function drawStaticGrid() {
+    if (!W || !H) return;
+    const t = tc();
+    const g = bctx.createRadialGradient(W / 2, H * .45, 0, W / 2, H / 2, Math.max(W, H) * .78);
+    g.addColorStop(0, `rgb(${t.bg0.join(",")})`);
+    g.addColorStop(1, `rgb(${t.bg1.join(",")})`);
+    bctx.fillStyle = g;
+    bctx.fillRect(0, 0, W, H);
+
+    const cols = Math.ceil(W / CELL) + 1;
+    const rows = Math.ceil(H / CELL) + 1;
+    const base = CELL * .34;
+    bctx.fillStyle = `rgba(${t.grid.join(",")},0.28)`;
+    for (let gy = 0; gy < rows; gy++) {
+      for (let gx = 0; gx < cols; gx++) {
+        const cx = gx * CELL + CELL / 2;
+        const cy = gy * CELL + CELL / 2;
+        rr(bctx, cx - base / 2, cy - base / 2, base, base, 1.1);
+        bctx.fill();
+      }
+    }
+  }
+
+  function now() { return performance.now() / 1000; }
+
+  function press(x, y) {
+    if (motion <= 0.01) return;
+    prev.x = pointer.x; prev.y = pointer.y;
+    target.x = x; target.y = y;
+    active = true;
+    if (!running) startLoop();
+  }
+  function release() { active = false; }
+
+  addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") return;
+    press(e.clientX, e.clientY);
+  }, { passive: true });
+  addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") return;
+    press(e.clientX, e.clientY);
+  }, { passive: true });
+  addEventListener("pointerup", e => {
+    if (e.pointerType === "touch") return;
+    release();
+  }, { passive: true });
+  addEventListener("pointerleave", release, { passive: true });
+
+  function touch(e) {
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    press(t.clientX, t.clientY);
+    if (!e.target.closest(".content,.nav,.clip-list,.queue-list,input,select,textarea"))
+      e.preventDefault();
+  }
+  addEventListener("touchstart", touch, { passive: false });
+  addEventListener("touchmove", touch, { passive: false });
+  addEventListener("touchend", e => {
+    if (e.touches && e.touches.length) {
+      const t = e.touches[0]; press(t.clientX, t.clientY);
+    } else release();
+  }, { passive: false });
+  addEventListener("touchcancel", release, { passive: false });
+
+  function ease(cur, tgt, k) { return cur + (tgt - cur) * k; }
+
+  function drawLens() {
+    const t = now();
+    const pal = tc();
+    lctx.clearRect(0, 0, W, H);
+    const energyVisible = energy > .02 || trail.length > 0;
+    if (!energyVisible) { running = false; raf = null; return; }
+
+    const lifeMax = TRAIL_BASE_LIFE * Math.min(Math.max(motion, .4), 1.4);
+
+    if (motion >= .55) {
+      trail = trail.filter(p => t - p.born < lifeMax);
+      for (let i = 0; i < trail.length; i++) {
+        const p = trail[i];
+        const age = (t - p.born) / lifeMax;
+        const life = 1 - age;
+        if (life <= 0) continue;
+        const r = LENS_RADIUS * (0.3 + life * 0.38);
+        const a = life * life * 0.38 * energy;
+        const grad = lctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        grad.addColorStop(0, `rgba(${pal.glow.join(",")},${a})`);
+        grad.addColorStop(.55, `rgba(${pal.glow2.join(",")},${a * .55})`);
+        grad.addColorStop(1, "transparent");
+        lctx.fillStyle = grad;
+        lctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+      }
+    }
+
+    const vx = pointer.x - prev.x;
+    const vy = pointer.y - prev.y;
+    const speed = Math.hypot(vx, vy);
+    const ang = Math.atan2(vy, vx);
+    const stretch = Math.min(1 + speed * 0.035, 1.9);
+    const squeeze = 1 / Math.sqrt(stretch);
+
+    lctx.save();
+    lctx.translate(pointer.x, pointer.y);
+    lctx.rotate(ang);
+    lctx.scale(stretch, squeeze);
+    const halo = lctx.createRadialGradient(0, 0, 0, 0, 0, LENS_RADIUS);
+    halo.addColorStop(0, `rgba(${pal.glow.join(",")},${.11 * energy})`);
+    halo.addColorStop(.55, `rgba(${pal.glow2.join(",")},${.05 * energy})`);
+    halo.addColorStop(1, "transparent");
+    lctx.fillStyle = halo;
+    lctx.fillRect(-LENS_RADIUS, -LENS_RADIUS, LENS_RADIUS * 2, LENS_RADIUS * 2);
+    lctx.restore();
+
+    const minGx = Math.floor((pointer.x - LENS_RADIUS) / CELL);
+    const maxGx = Math.ceil((pointer.x + LENS_RADIUS) / CELL);
+    const minGy = Math.floor((pointer.y - LENS_RADIUS) / CELL);
+    const maxGy = Math.ceil((pointer.y + LENS_RADIUS) / CELL);
+    const base = CELL * .34;
+
+    for (let gy = minGy; gy <= maxGy; gy++) {
+      for (let gx = minGx; gx <= maxGx; gx++) {
+        const cx = gx * CELL + CELL / 2;
+        const cy = gy * CELL + CELL / 2;
+        const dx = pointer.x - cx, dy = pointer.y - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist >= LENS_RADIUS) continue;
+        let n = 1 - dist / LENS_RADIUS;
+        const infl = n * n * (3 - 2 * n);
+
+        const size = base * (1 + infl * .55 * energy);
+        const half = size / 2;
+        const x = cx + dx * infl * .025 * energy + vx * .08 * infl;
+        const y = cy + dy * infl * .025 * energy + vy * .08 * infl;
+
+        lctx.fillStyle = `rgba(${pal.glow.join(",")},${.16 + infl * .55 * energy})`;
+        rr(lctx, x - half, y - half, size, size, 1.2);
+        lctx.fill();
+
+        if (infl > .25 && energy > .3) {
+          const s = base * .4;
+          const sh = s / 2, off = CELL * .24;
+          lctx.fillStyle = `rgba(${pal.glow2.join(",")},${.2 + infl * .4 * energy})`;
+          for (const [ox, oy] of [[-off,-off],[off,-off],[-off,off],[off,off]]) {
+            rr(lctx, cx + ox - sh, cy + oy - sh, s, s, 1);
+            lctx.fill();
+          }
+        }
+      }
+    }
+  }
+
+  function startLoop() {
+    if (running) return;
+    running = true;
+    lastTime = performance.now();
+    function frame() {
+      if (motion <= 0.01) { running = false; lctx.clearRect(0, 0, W, H); return; }
+      const tNow = now();
+      frameCount++;
+      const lite = motion < 0.55;
+      if (lite && (frameCount & 1)) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      const follow = active ? .30 : .12;
+      prev.x = pointer.x; prev.y = pointer.y;
+      pointer.x = ease(pointer.x, target.x, follow);
+      pointer.y = ease(pointer.y, target.y, follow);
+      energy = ease(energy, active ? 1 : 0, active ? .18 : .12);
+
+      const vx = pointer.x - prev.x, vy = pointer.y - prev.y;
+      const spd = Math.hypot(vx, vy);
+      if (!lite && active && (spd > 0.6 || trail.length === 0)) {
+        trail.push({ x: pointer.x, y: pointer.y, born: tNow });
+        if (trail.length > TRAIL_LEN) trail.shift();
+      }
+
+      drawLens();
+
+      const trailAlive = !lite && trail.some(p => tNow - p.born < TRAIL_BASE_LIFE * 1.4);
+      if (active || energy > .02 || trailAlive) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        running = false;
+        lctx.clearRect(0, 0, W, H);
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  window.__cinderionBg = {
+    setMotion(v) {
+      motion = Math.max(0, v);
+      if (motion <= 0.01) {
+        active = false; running = false;
+        if (raf) cancelAnimationFrame(raf);
+        lctx.clearRect(0, 0, W, H);
+      }
+    },
+    refreshTheme() { drawStaticGrid(); },
+    redraw: resize
+  };
+
+  resize();
+  requestAnimationFrame(resize);
+})();
+
+const APP_VERSION = "4.3";
+const clipList = $("clipList");
+const phoneFrame = $("phoneFrame");
+
+const state = {
+  clips: [],
+  selected: null,
+  history: JSON.parse(store.get("cinderion_history", "[]")),
+  preset: JSON.parse(store.get("cinderion_preset", "{}")),
+  streak: +(store.get("cinderion_streak", 0))
+};
+
+const HOOKS = [
+  "Nobody talks about this part —",
+  "Watch what happens at 0:04",
+  "This one detail changes everything",
+  "Stop scrolling — listen to this",
+  "He didn't expect that answer",
+  "The moment it all clicks",
+  "This is why it works",
+  "Wait for the turnaround"
+];
+
+const QUOTES = [
+  "Post before the idea cools. A live clip beats a perfect draft.",
+  "Strongest opening line wins. Always cut into the middle of the action.",
+  "One good 30s moment beats a 10 minute upload.",
+  "If you had to explain it before the clip, the clip starts too early.",
+  "Volume + momentum. Daily clips train the algorithm faster than one viral attempt.",
+  "Simple edits, posted consistently, age better than fancy edits left in drafts.",
+  "The hook is the product."
+];
+
+function applyTheme(name) {
+  themeName = THEMES[name] ? name : "default";
+  document.documentElement.dataset.theme = themeName;
+  store.set("cinderion_theme", themeName);
+  document.querySelectorAll(".theme-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.theme === themeName)
+  );
+  if (window.__cinderionBg) window.__cinderionBg.refreshTheme();
+  drawWave();
+}
+
+function applyMotion(v, save = true) {
+  const val = Math.max(0, Math.min(150, v));
+  if (save) store.set("cinderion_motion", String(val / 100));
+  $("motionVal").textContent = val + "%";
+  $("motionRange").value = val;
+  if (window.__cinderionBg) window.__cinderionBg.setMotion(val / 100);
+}
+
+function toTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function makeClip(start, len, score, text) {
+  return {
+    id: Date.now() + Math.random(),
+    start, end: start + len, score,
+    text: text || HOOKS[Math.floor(Math.random() * HOOKS.length)],
+    speaker: "Speaker " + (1 + Math.floor(Math.random() * 2)),
+    energy: Math.round(30 + Math.random() * 70),
+    trimIn: 0, trimOut: 1
+  };
+}
+function selectedClip() {
+  return state.clips.find(c => c.id === state.selected) || state.clips[0];
+}
+function updateTrimLabels(c) {
+  if (!c) return;
+  const dur = c.end - c.start;
+  $("inVal").textContent = toTime(c.start + dur * (c.trimIn ?? 0));
+  $("outVal").textContent = toTime(c.start + dur * (c.trimOut ?? 1));
+}
+
+function renderClips() {
+  clipList.innerHTML = "";
+  const minScore = +$("scoreMin").value;
+  state.clips.filter(c => c.score >= minScore).forEach(c => {
+    const card = document.createElement("div");
+    card.className = "clip-card" + (state.selected === c.id ? " selected" : "");
+    card.innerHTML = `
+      <div class="clip-thumb"></div>
+      <div class="clip-info">
+        <div class="clip-time">${toTime(c.start)} — ${toTime(c.end)}</div>
+        <div class="clip-text">${c.text}</div>
+      </div>
+      <div class="clip-score">${c.score}</div>`;
+    card.onclick = () => {
+      state.selected = c.id;
+      updatePreview(c);
+      renderClips();
+    };
+    clipList.appendChild(card);
+  });
+  $("statusText").textContent = `Finder ready · ${state.clips.length} clips`;
+}
+
+function updatePreview(c) {
+  $("phoneCaption").textContent = c.text;
+  $("captionInput").value = c.text;
+  $("timeStart").textContent = toTime(c.start);
+  $("timeEnd").textContent = toTime(c.end);
+  $("scrubber").value = 0;
+  c.trimIn = c.trimIn ?? 0;
+  c.trimOut = c.trimOut ?? 1;
+  $("inPoint").value = Math.round(c.trimIn * 100);
+  $("outPoint").value = Math.round(c.trimOut * 100);
+  updateTrimLabels(c);
+}
+
+function addHistory(c) {
+  state.history.unshift({ ...c, date: Date.now() });
+  state.history = state.history.slice(0, 50);
+  store.set("cinderion_history", JSON.stringify(state.history));
+  state.streak = Math.max(state.streak, 1);
+  store.set("cinderion_streak", state.streak);
+  renderStats();
+}
+function renderStats() {
+  const h = state.history;
+  $("statTotal").textContent = h.length;
+  $("statBest").textContent = h.reduce((m, c) => Math.max(m, c.score), 0);
+  $("statStreak").textContent = state.streak + "d";
+  const top = [...h].sort((a,b) => b.score - a.score)[0];
+  $("statTop").textContent = top ? top.text.slice(0, 40) : "—";
+}
+
+$("findBtn").onclick = () => {
+  const url = $("urlInput").value.trim();
+  if (!url) { $("urlInput").focus(); return; }
+  const len = +$("clipLen").value;
+  const kw = $("keyword").value.trim().toLowerCase();
+  state.clips = [];
+  for (let i = 0; i < 4; i++) {
+    let text = HOOKS[Math.floor(Math.random() * HOOKS.length)];
+    if (kw && Math.random() > .4) text = kw + " — " + text;
+    const c = makeClip(30 + i * 90 + Math.random() * 30, len, 60 + Math.floor(Math.random() * 40), text);
+    state.clips.push(c);
+    addHistory(c);
+  }
+  renderClips();
+  if (state.clips[0]) {
+    state.selected = state.clips[0].id;
+    updatePreview(state.clips[0]);
+    renderClips();
+  }
+};
+
+$("scoreMin").oninput = e => { $("scoreVal").textContent = e.target.value; renderClips(); };
+
+$("headerInput").oninput = e => { $("phoneHeader").textContent = e.target.value || "TITLE"; };
+$("captionInput").oninput = e => {
+  $("phoneCaption").textContent = e.target.value;
+  const c = selectedClip();
+  if (c) c.text = e.target.value;
+};
+$("captionInput").onchange = () => renderClips();
+$("capSize").oninput = e => {
+  $("capSizeVal").textContent = e.target.value;
+  phoneFrame.style.setProperty("--cap-size", e.target.value + "px");
+};
+$("capPos").onchange = e => {
+  const cap = $("phoneCaption");
+  cap.classList.remove("pos-top", "pos-mid", "pos-bottom");
+  cap.classList.add(e.target.value);
+};
+$("captionStyle").onchange = e => {
+  const st = e.target.value;
+  const cap = $("phoneCaption");
+  const ac = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+  if (st === "yellow") { cap.style.color = "#ffe14d"; }
+  else if (st === "karaoke") { cap.style.color = ac || "#ff3b5c"; }
+  else if (st === "outline") { cap.style.color = "#fff"; }
+  else { cap.style.color = "#fff"; }
+  cap.style.textShadow = "-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000";
+  if (st === "outline") cap.style.textShadow = "-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000";
+};
+
+function drawWave() {
+  const c = $("waveCanvas");
+  if (!c || !c.clientWidth) return;
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  c.width = c.clientWidth * dpr;
+  c.height = c.clientHeight * dpr;
+  const x = c.getContext("2d");
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = c.clientWidth, h = c.clientHeight;
+  x.clearRect(0, 0, w, h);
+  const pal = THEMES[themeName] || THEMES.default;
+  x.fillStyle = `rgba(${pal.glow.join(",")},.55)`;
+  for (let i = 0; i < w; i += 3) {
+    const v = Math.abs(Math.sin(i * .07) * Math.cos(i * .03) * Math.random());
+    const bh = 2 + v * (h - 6);
+    x.fillRect(i, (h - bh) / 2, 2, bh);
+  }
+}
+function buildFrames() {
+  const strip = $("frameStrip");
+  strip.innerHTML = "";
+  for (let i = 0; i < 6; i++) {
+    const f = document.createElement("div");
+    f.className = "frame";
+    strip.appendChild(f);
+  }
+}
+$("scrubber").oninput = e => {
+  const c = selectedClip();
+  if (!c) return;
+  const t = c.start + (c.end - c.start) * (e.target.value / 100);
+  $("timeStart").textContent = toTime(t);
+};
+$("inPoint").oninput = e => {
+  const c = selectedClip(); if (!c) return;
+  c.trimIn = Math.min(+e.target.value / 100, (c.trimOut ?? 1) - 0.02);
+  e.target.value = Math.round(c.trimIn * 100);
+  updateTrimLabels(c);
+};
+$("outPoint").oninput = e => {
+  const c = selectedClip(); if (!c) return;
+  c.trimOut = Math.max(+e.target.value / 100, (c.trimIn ?? 0) + 0.02);
+  e.target.value = Math.round(c.trimOut * 100);
+  updateTrimLabels(c);
+};
+$("resetTrimBtn").onclick = () => {
+  const c = selectedClip(); if (!c) return;
+  c.trimIn = 0; c.trimOut = 1;
+  $("inPoint").value = 0; $("outPoint").value = 100;
+  updateTrimLabels(c);
+};
+$("safeZones").onchange = e => phoneFrame.classList.toggle("safe-on", e.target.checked);
+
+$("applyGifBtn").onclick = () => {
+  const u = $("gifUrl").value.trim();
+  if (!u) return;
+  $("phoneBg").style.backgroundImage = `linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)), url("${u}")`;
+  $("phoneBg").style.backgroundSize = "cover";
+  $("phoneBg").style.backgroundPosition = "center";
+};
+$("clearGifBtn").onclick = () => {
+  $("phoneBg").style.backgroundImage = "";
+  $("gifUrl").value = "";
+};
+document.querySelectorAll(".sticker-btn").forEach(btn => {
+  btn.onclick = () => {
+    $("phoneSticker").textContent = btn.dataset.sticker;
+    $("phoneSticker").classList.add("on");
+  };
+});
+$("clearStickerBtn").onclick = () => {
+  $("phoneSticker").classList.remove("on");
+  $("phoneSticker").textContent = "";
+};
+$("ruinBtn").onclick = () => {
+  $("phoneBg").style.backgroundImage = "";
+  $("phoneSticker").classList.remove("on");
+  $("phoneSticker").textContent = "";
+  $("gifUrl").value = "";
+  $("statusText").textContent = "preview reset";
+};
+
+let audioCtx;
+function playSfx(type) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = audioCtx;
+    if (ctx.state === "suspended") ctx.resume();
+    const t = ctx.currentTime;
+    if (type === "impact" || type === "boom") {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(type === "boom" ? 90 : 140, t);
+      o.frequency.exponentialRampToValueAtTime(30, t + .35);
+      g.gain.setValueAtTime(.5, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + .4);
+      o.connect(g).connect(ctx.destination);
+      o.start(t); o.stop(t + .45);
+    }
+    if (type === "whoosh" || type === "vinyl" || type === "boom") {
+      const dur = type === "vinyl" ? .12 : .4;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = type === "vinyl" ? "highpass" : "bandpass";
+      f.frequency.setValueAtTime(type === "whoosh" ? 1200 : 2000, t);
+      if (type === "whoosh") f.frequency.exponentialRampToValueAtTime(300, t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(type === "vinyl" ? .22 : .32, t);
+      g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      src.connect(f).connect(g).connect(ctx.destination);
+      src.start(t);
+    }
+  } catch (e) {}
+}
+$("sfxBtn").onclick = () => {
+  const val = $("sfxSelect").value;
+  playSfx(val);
+  $("statusText").textContent = `SFX: ${val}`;
+  setTimeout(() => renderClips(), 900);
+};
+
+$("queueBtn").onclick = () => {
+  const urls = $("batchInput").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const list = $("queueList");
+  list.innerHTML = "";
+  urls.forEach(u => {
+    const el = document.createElement("div");
+    el.className = "queue-item";
+    el.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:70%">${u}</span><span class="badge">queued</span>`;
+    list.appendChild(el);
+  });
+};
+$("exportJsonBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state.clips, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cinderion-clips.json";
+  a.click();
+};
+$("metaBtn").onclick = () => {
+  const c = selectedClip() || {};
+  const blob = new Blob([JSON.stringify(c, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "clip-meta.json";
+  a.click();
+};
+$("srtBtn").onclick = () => {
+  const c = selectedClip(); if (!c) return;
+  const secs = Math.max(1, Math.round((c.end - c.start) * (c.trimOut - c.trimIn)));
+  const srt = `1\n00:00:00,000 --> 00:00:${String(Math.min(59, secs)).padStart(2,"0")},000\n${c.text}\n`;
+  const blob = new Blob([srt], { type: "text/plain" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "clip.srt";
+  a.click();
+};
+
+$("savePresetBtn").onclick = () => {
+  state.preset = {
+    header: $("headerInput").value,
+    capSize: $("capSize").value,
+    style: $("captionStyle").value,
+    pos: $("capPos").value
+  };
+  store.set("cinderion_preset", JSON.stringify(state.preset));
+  $("statusText").textContent = "preset saved";
+};
+$("loadPresetBtn").onclick = () => {
+  const p = state.preset;
+  if (!p.header) return;
+  $("headerInput").value = p.header; $("phoneHeader").textContent = p.header;
+  $("capSize").value = p.capSize; $("capSize").oninput({ target: { value: p.capSize } });
+  $("captionStyle").value = p.style; $("captionStyle").onchange({ target: { value: p.style } });
+  $("capPos").value = p.pos; $("capPos").onchange({ target: { value: p.pos } });
+  $("statusText").textContent = "preset loaded";
+};
+$("clearHistBtn").onclick = () => {
+  state.history = []; state.streak = 0;
+  store.del("cinderion_history");
+  store.del("cinderion_streak");
+  renderStats();
+};
+
+document.querySelectorAll(".theme-btn").forEach(btn => {
+  btn.onclick = () => applyTheme(btn.dataset.theme);
+});
+
+$("motionRange").oninput = e => applyMotion(+e.target.value);
+$("motionRange").onchange = e => applyMotion(+e.target.value);
+
+const sidebar = $("sidebar");
+$("namesToggle").onclick = () => sidebar.classList.toggle("show-labels");
+
+function selectPanel(name) {
+  document.querySelectorAll(".panel[data-panel]").forEach(p => {
+    p.classList.toggle("hidden", p.dataset.panel !== name);
+  });
+}
+
+document.querySelectorAll(".nav-item").forEach(item => {
+  item.onclick = () => {
+    document.querySelectorAll(".nav-item").forEach(i => i.classList.remove("active"));
+    item.classList.add("active");
+    selectPanel(item.dataset.panel);
+    if (!sidebar.classList.contains("show-labels")) {
+      item.classList.add("show-tip");
+      clearTimeout(item._t);
+      item._t = setTimeout(() => item.classList.remove("show-tip"), 1100);
+    }
+  };
+});
+
+function openWhatsNew() { $("wnBackdrop").classList.remove("hidden"); }
+function closeWhatsNew() {
+  store.set("cinderion_seen", APP_VERSION);
+  $("wnBackdrop").classList.add("hidden");
+}
+$("wnClose").onclick = closeWhatsNew;
+$("wnBackdrop").onclick = e => { if (e.target === $("wnBackdrop")) closeWhatsNew(); };
+$("showNewBtn").onclick = openWhatsNew;
+
+document.querySelectorAll(".panel").forEach((p, i) => p.style.setProperty("--d", i));
+
+$("shell").classList.add("intro");
+setTimeout(() => $("shell").classList.remove("intro"), 1100);
+
+applyTheme(themeName);
+applyMotion(+(store.get("cinderion_motion", 1)) * 100, false);
+
+$("quoteText").textContent = "“" + QUOTES[Math.floor(Math.random() * QUOTES.length)] + "”";
+
+buildFrames();
+requestAnimationFrame(drawWave);
+renderStats();
+state.clips = [makeClip(72, 45, 92, HOOKS[0]), makeClip(220, 45, 87, HOOKS[1]), makeClip(425, 45, 81, HOOKS[2])];
+state.clips.forEach(addHistory);
+state.selected = state.clips[0].id;
+updatePreview(state.clips[0]);
+renderClips();
+selectPanel("clips");
+
+if (store.get("cinderion_seen") !== APP_VERSION) {
+  setTimeout(openWhatsNew, 700);
+}
+
+addEventListener("resize", () => requestAnimationFrame(drawWave));
+</script>
+</body>
+  </html>
